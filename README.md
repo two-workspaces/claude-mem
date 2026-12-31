@@ -62,6 +62,7 @@ Notes and limits:
 - Generation calls cost provider tokens on every captured event. Set `CLAUDE_MEM_MONTHLY_TOKEN_CAP` on the claude-mem service to cap spend.
 - `CLAUDE_MEM_API_KEY` only matters on first boot. To replace it, set a new value: the next boot adds it as another key. Revoke the old one in Postgres (`api_keys.revoked_at`).
 - Back up the Postgres volume before upgrades; it holds all your memory.
+- **Security update for older deploys.** Deploys from before 2026-12-31 run Bun 1.3.12, which has a memory corruption anyone can reach with a compressed request, without an API key (CVE-2026-111497). Railway doesn't offer updates for this image: open the claude-mem service's Settings > Source, set the image to `ghcr.io/two-workspaces/claude-mem:9ab36d0` and deploy. claude-mem stays on v15.18.3 with Bun 1.4.4, nothing in the database changes, and your key and settings keep working. To go back, set the old image again.
 
 ## Why Deploy claude-mem on Railway?
 
