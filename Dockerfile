@@ -12,9 +12,15 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends git curl ca-certificates unzip \
  && rm -rf /var/lib/apt/lists/*
 
-ARG BUN_VERSION=1.3.12
+# The server runs on Bun. Upstream's image for this release has 1.3.12, but every Bun before
+# 1.4.4 has a memory corruption in its Brotli decoder (CVE-2026-111497), and the server
+# decompresses a request body before it checks the API key. Upstream moved to 1.4.4 in v18.
+# Node only installs the packages below; it doesn't serve requests.
+ARG BUN_VERSION=1.4.4
 ENV BUN_INSTALL=/usr/local/bun PATH=/usr/local/bun/bin:$PATH
-RUN curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}" && chmod -R a+rX /usr/local/bun
+RUN curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}" && chmod -R a+rX /usr/local/bun \
+ && bun -e 'const [a, b, c] = Bun.version.split(".").map(Number); \
+      if (a * 1e6 + b * 1e3 + c < 1004004) throw new Error("Bun " + Bun.version + " is older than 1.4.4")'
 
 RUN git clone --depth 1 --branch "${CLAUDE_MEM_VERSION}" https://github.com/thedotmack/claude-mem /tmp/src \
  && mv /tmp/src/plugin /opt/claude-mem && rm -rf /tmp/src \
